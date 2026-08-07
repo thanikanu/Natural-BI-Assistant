@@ -55,9 +55,19 @@ def validate_select(sql: str, schema: dict[str, set[str]], row_limit: int = 200)
     if unknown_tables:
         raise SQLValidationError(f"Unknown table(s): {', '.join(sorted(unknown_tables))}")
 
+    # SELECT-clause aliases (e.g. "COUNT(*) AS total_bookings") are legal to
+    # reference in GROUP BY / ORDER BY / HAVING even though they're not real
+    # table columns, so they must be excluded from the unknown-column check.
+    select_aliases = {
+        e.alias for e in tree.selects if isinstance(e, exp.Alias) and e.alias
+    }
+
     columns_in_query = {c.name for c in tree.find_all(exp.Column) if c.name != "*"}
     known_columns = {col for cols in schema.values() for col in cols}
-    unknown_columns = columns_in_query - known_columns
+    unknown_columns = {
+        c for c in columns_in_query
+        if c not in known_columns and c not in select_aliases
+    }
     if unknown_columns:
         raise SQLValidationError(f"Unknown column(s): {', '.join(sorted(unknown_columns))}")
 

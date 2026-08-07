@@ -57,3 +57,12 @@ def test_join_across_known_tables_passes():
     )
     result = validate_select(sql, SCHEMA)
     assert "JOIN" in result.sql.upper()
+
+
+def test_select_alias_referenced_in_order_by_is_allowed():
+    sql = (
+        "SELECT status, COUNT(*) AS total FROM bookings "
+        "GROUP BY status ORDER BY total DESC"
+    )
+    result = validate_select(sql, SCHEMA)
+    assert "ORDER BY" in result.sql.upper()
