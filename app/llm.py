@@ -52,7 +52,7 @@ class BIAssistant:
 
     def _system_prompt(self) -> str:
         return (
-            "You are a SQL analyst for a wellness studio's operations database. "
+            "You are a SQL analyst for a company's sales operations database. "
             "You translate a staff member's plain-English question into a single "
             "read-only SQLite SELECT query.\n\n"
             f"Schema:\n{self.schema_description}\n\n"
@@ -61,7 +61,7 @@ class BIAssistant:
             "- Only reference the tables/columns listed above.\n"
             "- Prefer explicit JOINs and column aliases that read naturally in a report.\n"
             "- Add reasonable date filters when the question implies a time window "
-            "(e.g. 'this month', 'last 30 days') relative to the most recent class_date."
+            "(e.g. 'this month', 'last 30 days') relative to the most recent order_date."
         )
 
     def ask(self, question: str) -> dict:

@@ -11,17 +11,17 @@ from app.llm import BIAssistant
 
 EXAMPLE_QUESTIONS = [
     "What was total revenue last month?",
-    "Which instructor has the highest no-show rate?",
-    "Show me the 5 most popular classes by attendance.",
-    "How many active members joined in the last 90 days?",
-    "Compare revenue across locations.",
+    "Which sales rep closed the most orders?",
+    "Show me the 5 best-selling products by revenue.",
+    "How many active customers signed up in the last 90 days?",
+    "Compare revenue across regions.",
 ]
 
 
 def main():
     load_dotenv()
     console = Console()
-    db_path = os.environ.get("DB_PATH", "data/wellness_studio.db")
+    db_path = os.environ.get("DB_PATH", "data/sales.db")
 
     if not os.path.exists(db_path):
         console.print(f"[yellow]No database found at {db_path}. Run `python data/seed.py` first.[/yellow]")
@@ -34,7 +34,7 @@ def main():
     db = Database(db_path)
     assistant = BIAssistant(db)
 
-    console.print("[bold cyan]Natural Language BI Assistant[/bold cyan] -- wellness studio operations data")
+    console.print("[bold cyan]Natural Language BI Assistant[/bold cyan] -- sales operations data")
     console.print("Try things like:")
     for q in EXAMPLE_QUESTIONS:
         console.print(f"  - {q}")

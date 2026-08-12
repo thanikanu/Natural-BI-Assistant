@@ -1,16 +1,16 @@
-"""Generates a realistic wellness-studio operational SQLite database.
+"""Generates a realistic sales-operations SQLite database.
 
 Run: python data/seed.py
-Produces data/wellness_studio.db with locations, instructors, members,
-classes, bookings, and payments -- enough relational depth to support
-non-trivial BI questions (attendance trends, revenue by location,
-no-show rates, instructor utilization, membership churn signals).
+Produces data/sales.db with regions, sales reps, customers, products,
+orders, and order line items -- enough relational depth to support
+non-trivial BI questions (revenue by region, rep performance, top
+products, customer segments, order cancellation/return rates).
 """
 
 import os
 import random
 import sqlite3
-from datetime import date, datetime, timedelta
+from datetime import date, timedelta
 
 from faker import Faker
 
@@ -18,42 +18,43 @@ random.seed(42)
 fake = Faker()
 Faker.seed(42)
 
-DB_PATH = os.path.join(os.path.dirname(__file__), "wellness_studio.db")
+DB_PATH = os.path.join(os.path.dirname(__file__), "sales.db")
 
-LOCATIONS = [
-    ("Downtown Loft", "Toronto"),
-    ("Riverside Studio", "Toronto"),
-    ("Uptown Annex", "Mississauga"),
+REGIONS = [
+    ("Northeast", "US"),
+    ("Midwest", "US"),
+    ("West", "US"),
+    ("South", "US"),
 ]
 
-CLASS_CATALOG = [
-    ("Vinyasa Flow", "Yoga", 60),
-    ("Power Yoga", "Yoga", 45),
-    ("Restorative Yoga", "Yoga", 60),
-    ("HIIT Circuit", "Fitness", 45),
-    ("Strength & Conditioning", "Fitness", 60),
-    ("Spin", "Cycling", 45),
-    ("Pilates Reformer", "Pilates", 50),
-    ("Mat Pilates", "Pilates", 45),
-    ("Barre Sculpt", "Barre", 45),
+PRODUCT_CATALOG = [
+    ("Wireless Mouse", "Electronics", 24.99),
+    ("Mechanical Keyboard", "Electronics", 79.99),
+    ("USB-C Hub", "Electronics", 34.50),
+    ("27in Monitor", "Electronics", 219.00),
+    ("Standing Desk", "Furniture", 349.00),
+    ("Ergonomic Chair", "Furniture", 289.00),
+    ("Desk Lamp", "Furniture", 42.00),
+    ("Notebook 3-Pack", "Office Supplies", 9.99),
+    ("Printer Paper (case)", "Office Supplies", 38.50),
+    ("Sticky Notes Set", "Office Supplies", 6.25),
+    ("Project Management License", "Software", 15.00),
+    ("Design Suite License", "Software", 52.00),
+    ("Cloud Storage 1TB (annual)", "Software", 99.00),
+    ("Canvas Tote", "Apparel", 18.00),
+    ("Branded Hoodie", "Apparel", 45.00),
 ]
 
-MEMBERSHIP_TYPES = ["Unlimited Monthly", "8-Class Pack", "Drop-In", "Annual Unlimited"]
-PAYMENT_TYPES = {
-    "Unlimited Monthly": 179.00,
-    "8-Class Pack": 149.00,
-    "Drop-In": 28.00,
-    "Annual Unlimited": 1699.00,
-}
-BOOKING_STATUSES_WEIGHTED = ["attended"] * 72 + ["no_show"] * 13 + ["cancelled"] * 15
+CUSTOMER_SEGMENTS = ["SMB", "Mid-Market", "Enterprise", "Individual"]
+ORDER_STATUSES_WEIGHTED = ["completed"] * 78 + ["cancelled"] * 9 + ["returned"] * 13
 
-START_DATE = date.today() - timedelta(days=180)
+START_DATE = date.today() - timedelta(days=365)
 END_DATE = date.today()
 
 
-def daterange(start, end):
-    for n in range((end - start).days + 1):
-        yield start + timedelta(days=n)
+def random_date(start, end):
+    delta = (end - start).days
+    return start + timedelta(days=random.randint(0, max(delta, 0)))
 
 
 def build():
@@ -64,156 +65,113 @@ def build():
 
     cur.executescript(
         """
-        CREATE TABLE locations (
-            location_id INTEGER PRIMARY KEY,
+        CREATE TABLE regions (
+            region_id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
-            city TEXT NOT NULL
+            country TEXT NOT NULL
         );
 
-        CREATE TABLE instructors (
-            instructor_id INTEGER PRIMARY KEY,
+        CREATE TABLE sales_reps (
+            rep_id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
-            specialty TEXT NOT NULL
+            region_id INTEGER NOT NULL REFERENCES regions(region_id),
+            hire_date TEXT NOT NULL
         );
 
-        CREATE TABLE members (
-            member_id INTEGER PRIMARY KEY,
-            first_name TEXT NOT NULL,
-            last_name TEXT NOT NULL,
+        CREATE TABLE customers (
+            customer_id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL,
             email TEXT NOT NULL,
-            join_date TEXT NOT NULL,
-            membership_type TEXT NOT NULL,
-            status TEXT NOT NULL CHECK (status IN ('active','paused','cancelled'))
+            segment TEXT NOT NULL,
+            region_id INTEGER NOT NULL REFERENCES regions(region_id),
+            signup_date TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('active','churned'))
         );
 
-        CREATE TABLE classes (
-            class_id INTEGER PRIMARY KEY,
+        CREATE TABLE products (
+            product_id INTEGER PRIMARY KEY,
             name TEXT NOT NULL,
             category TEXT NOT NULL,
-            instructor_id INTEGER NOT NULL REFERENCES instructors(instructor_id),
-            location_id INTEGER NOT NULL REFERENCES locations(location_id),
-            duration_minutes INTEGER NOT NULL,
-            capacity INTEGER NOT NULL,
-            class_date TEXT NOT NULL,
-            start_time TEXT NOT NULL
+            unit_price REAL NOT NULL
         );
 
-        CREATE TABLE bookings (
-            booking_id INTEGER PRIMARY KEY,
-            member_id INTEGER NOT NULL REFERENCES members(member_id),
-            class_id INTEGER NOT NULL REFERENCES classes(class_id),
-            booked_at TEXT NOT NULL,
-            status TEXT NOT NULL CHECK (status IN ('attended','no_show','cancelled'))
+        CREATE TABLE orders (
+            order_id INTEGER PRIMARY KEY,
+            customer_id INTEGER NOT NULL REFERENCES customers(customer_id),
+            rep_id INTEGER NOT NULL REFERENCES sales_reps(rep_id),
+            order_date TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('completed','cancelled','returned'))
         );
 
-        CREATE TABLE payments (
-            payment_id INTEGER PRIMARY KEY,
-            member_id INTEGER NOT NULL REFERENCES members(member_id),
-            amount REAL NOT NULL,
-            payment_date TEXT NOT NULL,
-            payment_type TEXT NOT NULL
+        CREATE TABLE order_items (
+            order_item_id INTEGER PRIMARY KEY,
+            order_id INTEGER NOT NULL REFERENCES orders(order_id),
+            product_id INTEGER NOT NULL REFERENCES products(product_id),
+            quantity INTEGER NOT NULL,
+            unit_price REAL NOT NULL
         );
         """
     )
 
-    for i, (name, city) in enumerate(LOCATIONS, start=1):
-        cur.execute("INSERT INTO locations VALUES (?,?,?)", (i, name, city))
+    for i, (name, country) in enumerate(REGIONS, start=1):
+        cur.execute("INSERT INTO regions VALUES (?,?,?)", (i, name, country))
 
-    specialties = ["Yoga", "Fitness", "Cycling", "Pilates", "Barre"]
-    instructors = []
-    for i in range(1, 13):
+    reps = []
+    for i in range(1, 16):
         name = fake.name()
-        specialty = random.choice(specialties)
-        cur.execute("INSERT INTO instructors VALUES (?,?,?)", (i, name, specialty))
-        instructors.append((i, specialty))
+        region_id = random.randint(1, len(REGIONS))
+        hire_date = random_date(START_DATE - timedelta(days=730), START_DATE)
+        cur.execute("INSERT INTO sales_reps VALUES (?,?,?,?)", (i, name, region_id, hire_date.isoformat()))
+        reps.append((i, region_id))
 
-    members = []
-    for i in range(1, 421):
-        join_date = fake.date_between(start_date=START_DATE - timedelta(days=365), end_date=END_DATE)
-        status = random.choices(["active", "paused", "cancelled"], weights=[75, 10, 15])[0]
-        membership_type = random.choices(
-            MEMBERSHIP_TYPES, weights=[40, 25, 20, 15]
-        )[0]
-        first, last = fake.first_name(), fake.last_name()
-        email = f"{first.lower()}.{last.lower()}{i}@example.com"
+    customers = []
+    for i in range(1, 501):
+        name = fake.name()
+        email = f"{name.lower().replace(' ', '.')}{i}@example.com"
+        segment = random.choices(CUSTOMER_SEGMENTS, weights=[35, 25, 15, 25])[0]
+        region_id = random.randint(1, len(REGIONS))
+        signup_date = random_date(START_DATE - timedelta(days=365), END_DATE)
+        status = random.choices(["active", "churned"], weights=[82, 18])[0]
         cur.execute(
-            "INSERT INTO members VALUES (?,?,?,?,?,?,?)",
-            (i, first, last, email, join_date.isoformat(), membership_type, status),
+            "INSERT INTO customers VALUES (?,?,?,?,?,?,?)",
+            (i, name, email, segment, region_id, signup_date.isoformat(), status),
         )
-        members.append((i, join_date, status, membership_type))
+        customers.append((i, signup_date, status))
 
-    class_id = 1
-    classes = []
-    for day in daterange(START_DATE, END_DATE):
-        num_classes_today = random.randint(4, 9)
-        for _ in range(num_classes_today):
-            cname, category, duration = random.choice(CLASS_CATALOG)
-            eligible_instructors = [iid for iid, spec in instructors if spec == category] or [
-                iid for iid, _ in instructors
-            ]
-            instructor_id = random.choice(eligible_instructors)
-            location_id = random.randint(1, len(LOCATIONS))
-            capacity = random.choice([12, 16, 20, 24])
-            start_hour = random.choice([6, 7, 9, 12, 17, 18, 19])
-            start_time = f"{start_hour:02d}:{random.choice(['00','15','30'])}"
+    for i, (name, category, price) in enumerate(PRODUCT_CATALOG, start=1):
+        cur.execute("INSERT INTO products VALUES (?,?,?,?)", (i, name, category, price))
+
+    active_customer_ids = [c[0] for c in customers]
+    order_id = 1
+    order_item_id = 1
+    num_orders = 3000
+    for _ in range(num_orders):
+        customer_id = random.choice(active_customer_ids)
+        rep_id = random.randint(1, len(reps))
+        order_date = random_date(START_DATE, END_DATE)
+        status = random.choice(ORDER_STATUSES_WEIGHTED)
+        cur.execute(
+            "INSERT INTO orders VALUES (?,?,?,?,?)",
+            (order_id, customer_id, rep_id, order_date.isoformat(), status),
+        )
+
+        n_items = random.randint(1, 5)
+        chosen_products = random.sample(range(1, len(PRODUCT_CATALOG) + 1), n_items)
+        for product_id in chosen_products:
+            _, _, base_price = PRODUCT_CATALOG[product_id - 1]
+            quantity = random.randint(1, 4)
             cur.execute(
-                "INSERT INTO classes VALUES (?,?,?,?,?,?,?,?,?)",
-                (
-                    class_id,
-                    cname,
-                    category,
-                    instructor_id,
-                    location_id,
-                    duration,
-                    capacity,
-                    day.isoformat(),
-                    start_time,
-                ),
+                "INSERT INTO order_items VALUES (?,?,?,?,?)",
+                (order_item_id, order_id, product_id, quantity, base_price),
             )
-            classes.append((class_id, day, capacity))
-            class_id += 1
+            order_item_id += 1
 
-    active_member_ids = [m[0] for m in members if m[2] != "cancelled"]
-    booking_id = 1
-    payment_id = 1
-    for cid, class_day, capacity in classes:
-        n_bookings = random.randint(max(1, capacity // 3), capacity)
-        attendees = random.sample(active_member_ids, min(n_bookings, len(active_member_ids)))
-        for member_id in attendees:
-            status = random.choice(BOOKING_STATUSES_WEIGHTED)
-            booked_at = datetime.combine(
-                class_day - timedelta(days=random.randint(0, 5)), datetime.min.time()
-            )
-            cur.execute(
-                "INSERT INTO bookings VALUES (?,?,?,?,?)",
-                (booking_id, member_id, cid, booked_at.isoformat(), status),
-            )
-            booking_id += 1
-
-    for member_id, join_date, status, membership_type in members:
-        month_cursor = max(join_date, START_DATE)
-        while month_cursor <= END_DATE:
-            if membership_type in ("Unlimited Monthly", "Annual Unlimited"):
-                amount = PAYMENT_TYPES[membership_type] / (12 if membership_type == "Annual Unlimited" else 1)
-                cur.execute(
-                    "INSERT INTO payments VALUES (?,?,?,?,?)",
-                    (payment_id, member_id, round(amount, 2), month_cursor.isoformat(), membership_type),
-                )
-                payment_id += 1
-            month_cursor += timedelta(days=30)
-        if membership_type in ("8-Class Pack", "Drop-In") and random.random() < 0.6:
-            pay_date = join_date + timedelta(days=random.randint(0, 150))
-            if pay_date <= END_DATE:
-                cur.execute(
-                    "INSERT INTO payments VALUES (?,?,?,?,?)",
-                    (payment_id, member_id, PAYMENT_TYPES[membership_type], pay_date.isoformat(), membership_type),
-                )
-                payment_id += 1
+        order_id += 1
 
     conn.commit()
     counts = {
         t: cur.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-        for t in ["locations", "instructors", "members", "classes", "bookings", "payments"]
+        for t in ["regions", "sales_reps", "customers", "products", "orders", "order_items"]
     }
     conn.close()
     print(f"Seeded {DB_PATH}")
