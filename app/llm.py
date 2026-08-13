@@ -52,7 +52,7 @@ class BIAssistant:
 
     def _system_prompt(self) -> str:
         return (
-            "You are a SQL analyst for a company's sales operations database. "
+            "You are a SQL analyst for an operational database. "
             "You translate a staff member's plain-English question into a single "
             "read-only SQLite SELECT query.\n\n"
             f"Schema:\n{self.schema_description}\n\n"
@@ -61,7 +61,8 @@ class BIAssistant:
             "- Only reference the tables/columns listed above.\n"
             "- Prefer explicit JOINs and column aliases that read naturally in a report.\n"
             "- Add reasonable date filters when the question implies a time window "
-            "(e.g. 'this month', 'last 30 days') relative to the most recent order_date."
+            "(e.g. 'this month', 'last 30 days'), using whatever date column is "
+            "available on the relevant table."
         )
 
     def ask(self, question: str) -> dict:
@@ -122,9 +123,9 @@ class BIAssistant:
             f"Question: {question}\n\n"
             f"Query returned {len(rows)} row(s). First {len(preview)} shown as JSON:\n"
             f"{json.dumps(preview, default=str)}\n\n"
-            "Write a concise (2-4 sentence) natural-language answer for a studio "
-            "manager. Cite concrete numbers from the data. If the result set is "
-            "empty, say so plainly instead of guessing."
+            "Write a concise (2-4 sentence) natural-language answer for a "
+            "non-technical business stakeholder. Cite concrete numbers from the "
+            "data. If the result set is empty, say so plainly instead of guessing."
         )
         response = self.client.messages.create(
             model=self.model,
