@@ -90,17 +90,65 @@ SELECT-clause aliases and excluding them from the whitelist check
 
 ## Setup
 
+**Prerequisites:** Python 3.12+ and an Anthropic API key (create one at
+[console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys)
+if you don't have one).
+
+**1. Create and activate a virtual environment**
+
 ```bash
-uv venv --python 3.12 .venv && source .venv/bin/activate
+uv venv --python 3.12 .venv
+source .venv/bin/activate      # on Windows: .venv\Scripts\activate
+```
+
+(No `uv`? `python3.12 -m venv .venv && source .venv/bin/activate` works too —
+just use `pip install -r requirements.txt` in the next step instead.)
+
+**2. Install dependencies**
+
+```bash
 uv pip install -r requirements.txt
-cp .env.example .env   # add your ANTHROPIC_API_KEY
-python data/seed.py    # generates data/sales.db, an example dataset (~500 customers, ~3,000 orders, ~9,000 line items)
+```
+
+**3. Create your `.env` file and add your API key**
+
+```bash
+cp .env.example .env
+```
+
+Then open `.env` in an editor and fill it in:
+
+```
+ANTHROPIC_API_KEY=sk-ant-your-actual-key-here
+CLAUDE_MODEL=claude-sonnet-5
+```
+
+- `ANTHROPIC_API_KEY` — required. Paste the key you generated above.
+- `CLAUDE_MODEL` — optional, defaults to `claude-sonnet-5` if omitted.
+
+`.env` is listed in `.gitignore`, so it's never committed — your key stays
+local.
+
+**4. Generate the example database**
+
+```bash
+python data/seed.py
+```
+
+This creates `data/sales.db`, a synthetic sales dataset (~500 customers,
+~3,000 orders, ~9,000 line items). To use a different database instead,
+drop another `.db` file into `data/` (or write your own seed script) — it'll
+show up as another option in step 5, no code changes needed.
+
+**5. Run it**
+
+```bash
 python -m app.cli
 ```
 
-To point the assistant at a different database instead, drop another
-`.db` file into `data/` (or write your own seed script) and pick it from
-the prompt at startup — no code changes needed.
+It'll list the `.db` files found in `data/` and ask which one to query, then
+drop you into an `ask>` prompt. Type a question in plain English, or `exit`
+to quit.
 
 ## Example session
 
