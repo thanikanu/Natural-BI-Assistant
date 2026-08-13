@@ -1,16 +1,16 @@
 # Natural Language BI Assistant
 
 Ask a SQLite database questions in plain English and get back the query
-that was run, the data, and a written answer — no SQL required from the end
+that was run, the data, and a written answer no SQL required from the end
 user. Works against any schema: the assistant reads the target database's
 tables/columns at startup and grounds every query in that live schema, so
 it isn't tied to one domain.
 
 `app/cli.py` scans `data/` for `*.db` files and lets you pick which one to
 query, so multiple datasets can sit side by side. `data/seed.py` generates
-an example dataset to try it against — a synthetic sales operation
+an example dataset to try it against a mock sales operation
 (regions, sales reps, customers, products, orders, order line items) with
-realistic revenue, churn, and cancellation/return patterns — but the app
+realistic revenue, churn, and cancellation/return patterns but the app
 itself has no sales-specific logic; point it at a different `.db` file and
 it adapts to that schema instead.
 
@@ -19,7 +19,7 @@ it adapts to that schema instead.
 Non-technical staff constantly have ad-hoc questions about the business
 that live behind a SQL wall. This gives them a conversational interface to
 the same data warehouse analysts already query, without exposing write
-access or requiring them to learn SQL — and without the two classic failure
+access or requiring them to learn SQL and without the two classic failure
 modes of "LLM writes SQL": running something destructive, or silently
 returning wrong results.
 
