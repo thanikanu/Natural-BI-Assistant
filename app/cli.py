@@ -11,11 +11,11 @@ from app.db import Database
 from app.llm import BIAssistant
 
 EXAMPLE_QUESTIONS = [
-    "What was total revenue last month?",
-    "Which sales rep closed the most orders?",
-    "Show me the 5 best-selling products by revenue.",
-    "How many active customers signed up in the last 90 days?",
-    "Compare revenue across regions.",
+    "What was the total for last month?",
+    "Which record has the highest value?",
+    "Show me the top 5 by count.",
+    "How many new entries were added in the last 90 days?",
+    "Compare totals across categories.",
 ]
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -53,7 +53,7 @@ def main():
     db = Database(db_path)
     assistant = BIAssistant(db)
 
-    console.print("[bold cyan]Natural Language BI Assistant[/bold cyan] -- sales operations data")
+    console.print("[bold cyan]Natural Language BI Assistant[/bold cyan]")
     console.print("Try things like:")
     for q in EXAMPLE_QUESTIONS:
         console.print(f"  - {q}")
