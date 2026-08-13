@@ -93,9 +93,17 @@ python data/seed.py    # generates data/sales.db (~500 customers, ~3,000 orders,
 python -m app.cli
 ```
 
+`app/cli.py` scans `data/` for `*.db` files on startup and prompts you to pick
+one by number or name, so you can seed multiple datasets side by side and
+switch between them without touching any config.
+
 ## Example session
 
 ```
+Available databases:
+  1. sales.db
+Select a database (number or name): 1
+
 ask> Which sales rep closed the most orders this quarter?
 Filters orders by date and status, groups by rep, and counts completed orders.
 SQL (1 attempt(s)): SELECT r.name, COUNT(*) AS total_orders

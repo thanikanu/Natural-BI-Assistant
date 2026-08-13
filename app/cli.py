@@ -1,5 +1,6 @@
 import os
 import sys
+from pathlib import Path
 
 from dotenv import load_dotenv
 from rich.console import Console
@@ -17,20 +18,38 @@ EXAMPLE_QUESTIONS = [
     "Compare revenue across regions.",
 ]
 
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+
+
+def choose_database(console: Console) -> str:
+    db_files = sorted(DATA_DIR.glob("*.db"))
+    if not db_files:
+        console.print(f"[yellow]No .db files found in {DATA_DIR}. Run `python data/seed.py` first.[/yellow]")
+        sys.exit(1)
+
+    console.print("[bold]Available databases:[/bold]")
+    for i, path in enumerate(db_files, start=1):
+        console.print(f"  {i}. {path.name}")
+
+    while True:
+        choice = console.input("[bold green]Select a database (number or name):[/bold green] ").strip()
+        if choice.isdigit() and 1 <= int(choice) <= len(db_files):
+            return str(db_files[int(choice) - 1])
+        matches = [p for p in db_files if choice in (p.name, p.stem)]
+        if matches:
+            return str(matches[0])
+        console.print("[red]Not a valid choice, try again.[/red]")
+
 
 def main():
     load_dotenv()
     console = Console()
-    db_path = os.environ.get("DB_PATH", "data/sales.db")
-
-    if not os.path.exists(db_path):
-        console.print(f"[yellow]No database found at {db_path}. Run `python data/seed.py` first.[/yellow]")
-        sys.exit(1)
 
     if "ANTHROPIC_API_KEY" not in os.environ:
         console.print("[red]ANTHROPIC_API_KEY is not set. Copy .env.example to .env and add your key.[/red]")
         sys.exit(1)
 
+    db_path = choose_database(console)
     db = Database(db_path)
     assistant = BIAssistant(db)
 
